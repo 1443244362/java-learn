@@ -21,6 +21,8 @@ public final class ErrorCode {
     public static final String ORDER_NOT_FOUND = "ORDER_NOT_FOUND";
     public static final String ORDER_STATE_CONFLICT = "ORDER_STATE_CONFLICT";
     public static final String ORDER_VERSION_CONFLICT = "ORDER_VERSION_CONFLICT";
+    public static final String UNAUTHORIZED = "UNAUTHORIZED";
+    public static final String FORBIDDEN = "FORBIDDEN";
     public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
 
     private ErrorCode() {
