@@ -5,6 +5,7 @@ import com.example.orderservice.order.InvalidIdempotencyKeyException;
 import com.example.orderservice.order.OrderNotFoundException;
 import com.example.orderservice.order.OrderStateException;
 import com.example.orderservice.order.OrderVersionConflictException;
+import com.example.orderservice.integration.CircuitOpenException;
 import com.example.orderservice.integration.ProductNotResolvedException;
 import com.example.orderservice.integration.RemoteServiceException;
 import com.example.orderservice.integration.StockConflictException;
@@ -158,6 +159,14 @@ public class GlobalExceptionHandler {
         log.debug("Stock conflict: {}", exception.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiResponse.failure(ErrorCode.INSUFFICIENT_STOCK, exception.getMessage()));
+    }
+
+    @ExceptionHandler(CircuitOpenException.class)
+    public ResponseEntity<ApiResponse<Void>> handleCircuitOpen(CircuitOpenException exception) {
+        log.warn("Circuit is open: service={}", exception.service());
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.failure(ErrorCode.DEPENDENCY_UNAVAILABLE,
+                        "下游服务已熔断：" + exception.service()));
     }
 
     @ExceptionHandler(RemoteServiceException.class)

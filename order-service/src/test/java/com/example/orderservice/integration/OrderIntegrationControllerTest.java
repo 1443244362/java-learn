@@ -106,6 +106,19 @@ class OrderIntegrationControllerTest {
     }
 
     @Test
+    void reserveStockReturns503WhenCircuitIsOpen() throws Exception {
+        when(orderService.findById(1L)).thenReturn(Optional.of(ORDER));
+        when(productClient.findByName("机械键盘"))
+                .thenReturn(Optional.of(new ProductClient.ProductView(1L, "机械键盘", new BigDecimal("299.00"))));
+        when(inventoryClient.reserve(1L, 1)).thenThrow(new CircuitOpenException("inventory-service"));
+
+        mockMvc.perform(post("/api/orders/1/reserve-stock"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"))
+                .andExpect(jsonPath("$.message").value("下游服务已熔断：inventory-service"));
+    }
+
+    @Test
     void reserveStockReturns404WhenProductMissing() throws Exception {
         when(orderService.findById(1L)).thenReturn(Optional.of(ORDER));
         when(productClient.findByName(anyString())).thenReturn(Optional.empty());
