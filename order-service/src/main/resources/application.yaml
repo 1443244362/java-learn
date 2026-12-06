@@ -56,6 +56,11 @@ app:
         - "${PRODUCT_SERVICE_URL:http://localhost:8081}"
       inventory-service:
         - "${INVENTORY_SERVICE_URL:http://localhost:8082}"
+  outbox:
+    poll-interval-ms: 2000
+    batch-size: 20
+    # 测试里可设为 false，避免定时任务干扰事务型集成测试。
+    scheduling-enabled: true
 
 resilience4j:
   circuitbreaker:

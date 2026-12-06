@@ -1,5 +1,6 @@
 package com.example.orderservice.order;
 
+import com.example.orderservice.outbox.OrderOutboxService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,10 +19,14 @@ public class OrderService {
 
     private final OrderMapper orderMapper;
     private final OrderIdempotencyMapper idempotencyMapper;
+    private final OrderOutboxService outboxService;
 
-    public OrderService(OrderMapper orderMapper, OrderIdempotencyMapper idempotencyMapper) {
+    public OrderService(OrderMapper orderMapper,
+                        OrderIdempotencyMapper idempotencyMapper,
+                        OrderOutboxService outboxService) {
         this.orderMapper = orderMapper;
         this.idempotencyMapper = idempotencyMapper;
+        this.outboxService = outboxService;
     }
 
     @Transactional
@@ -66,6 +71,9 @@ public class OrderService {
                 throw new IdempotencyConflictException(key);
             }
         }
+
+        // 与订单插入、幂等记录同属一个事务：订单落库则事件一定落库。
+        outboxService.append(OrderCreatedEvent.of(order));
 
         return toResponse(order);
     }

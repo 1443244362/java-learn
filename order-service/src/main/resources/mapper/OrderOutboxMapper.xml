@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.orderservice.outbox.OrderOutboxMapper">
+
+    <insert id="insert" parameterType="com.example.orderservice.outbox.OrderOutboxEvent"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO order_outbox (event_id, aggregate_id, event_type, product_name,
+                                  quantity, total_amount, occurred_at, status, retry_count, next_retry_at)
+        VALUES (#{eventId}, #{aggregateId}, #{eventType}, #{productName},
+                #{quantity}, #{totalAmount}, #{occurredAt}, #{status}, #{retryCount}, #{nextRetryAt})
+    </insert>
+
+    <select id="findPending" resultType="com.example.orderservice.outbox.OrderOutboxEvent">
+        SELECT id, event_id, aggregate_id, event_type, product_name,
+               quantity, total_amount, occurred_at, status, retry_count,
+               next_retry_at, created_at, sent_at
+        FROM order_outbox
+        WHERE status = 'PENDING'
+          AND next_retry_at &lt;= NOW()
+        ORDER BY id
+        LIMIT #{limit}
+    </select>
+
+    <update id="markSent">
+        UPDATE order_outbox
+        SET status  = 'SENT',
+            sent_at = NOW()
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+
+    <update id="markFailed">
+        UPDATE order_outbox
+        SET retry_count  = #{retryCount},
+            next_retry_at = #{nextRetryAt}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+
+</mapper>

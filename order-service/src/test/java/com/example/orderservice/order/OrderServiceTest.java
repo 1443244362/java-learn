@@ -1,7 +1,9 @@
 package com.example.orderservice.order;
 
+import com.example.orderservice.outbox.OrderOutboxService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -30,6 +32,9 @@ class OrderServiceTest {
     @Mock
     private OrderIdempotencyMapper idempotencyMapper;
 
+    @Mock
+    private OrderOutboxService outboxService;
+
     @InjectMocks
     private OrderService orderService;
 
@@ -49,6 +54,12 @@ class OrderServiceTest {
         assertThat(response.status()).isEqualTo("CREATED");
         assertThat(response.version()).isZero();
         verify(orderMapper).insert(any(Order.class));
+
+        ArgumentCaptor<OrderCreatedEvent> event = ArgumentCaptor.forClass(OrderCreatedEvent.class);
+        verify(outboxService).append(event.capture());
+        assertThat(event.getValue().orderId()).isEqualTo(7L);
+        assertThat(event.getValue().eventId()).isNotBlank();
+        assertThat(event.getValue().productName()).isEqualTo("键盘");
     }
 
     @Test
@@ -78,6 +89,7 @@ class OrderServiceTest {
 
         assertThat(response.id()).isEqualTo(7L);
         verify(orderMapper, never()).insert(any(Order.class));
+        verify(outboxService, never()).append(any(OrderCreatedEvent.class));
     }
 
     @Test
