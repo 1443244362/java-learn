@@ -45,4 +45,15 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
     }
+
+    @Test
+    void findsProductByName() throws Exception {
+        when(productService.findByName("机械键盘"))
+                .thenReturn(Optional.of(new Product(1L, "机械键盘", new BigDecimal("299.00"))));
+
+        mockMvc.perform(get("/api/products").param("name", "机械键盘"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(1))
+                .andExpect(jsonPath("$.data.name").value("机械键盘"));
+    }
 }

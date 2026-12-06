@@ -5,6 +5,9 @@ import com.example.orderservice.order.InvalidIdempotencyKeyException;
 import com.example.orderservice.order.OrderNotFoundException;
 import com.example.orderservice.order.OrderStateException;
 import com.example.orderservice.order.OrderVersionConflictException;
+import com.example.orderservice.integration.ProductNotResolvedException;
+import com.example.orderservice.integration.RemoteServiceException;
+import com.example.orderservice.integration.StockConflictException;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -141,6 +144,29 @@ public class GlobalExceptionHandler {
         log.debug("Order version conflict: {}", exception.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(ApiResponse.failure(ErrorCode.ORDER_VERSION_CONFLICT, exception.getMessage()));
+    }
+
+    @ExceptionHandler(ProductNotResolvedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleProductNotResolved(ProductNotResolvedException exception) {
+        log.debug("Product not resolved: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.failure(ErrorCode.PRODUCT_NOT_FOUND, exception.getMessage()));
+    }
+
+    @ExceptionHandler(StockConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleStockConflict(StockConflictException exception) {
+        log.debug("Stock conflict: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.failure(ErrorCode.INSUFFICIENT_STOCK, exception.getMessage()));
+    }
+
+    @ExceptionHandler(RemoteServiceException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRemoteService(RemoteServiceException exception) {
+        log.warn("Downstream service failed: service={}, upstreamStatus={}",
+                exception.service(), exception.upstreamStatus());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(ApiResponse.failure(ErrorCode.DEPENDENCY_UNAVAILABLE,
+                        "下游服务不可用：" + exception.service()));
     }
 
     @ExceptionHandler(AuthenticationException.class)

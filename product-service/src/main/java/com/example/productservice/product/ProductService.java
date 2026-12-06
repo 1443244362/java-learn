@@ -22,4 +22,13 @@ public class ProductService {
     public Optional<Product> findById(Long id) {
         return Optional.ofNullable(products.get(id));
     }
+
+    /**
+     * 教学用按名称查找；真实项目应使用 productId/SKU，名称不是稳定标识。
+     */
+    public Optional<Product> findByName(String name) {
+        return products.values().stream()
+                .filter(product -> product.name().equals(name))
+                .findFirst();
+    }
 }
