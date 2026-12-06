@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.orderservice.order.OrderMapper">
+
+    <select id="findById" resultType="com.example.orderservice.order.Order">
+        SELECT id,
+               product_name,
+               quantity,
+               total_amount,
+               status,
+               created_at,
+               updated_at,
+               version
+        FROM orders
+        WHERE id = #{id}
+    </select>
+
+</mapper>

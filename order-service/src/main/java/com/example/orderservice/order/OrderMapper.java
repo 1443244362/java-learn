@@ -1,0 +1,15 @@
+package com.example.orderservice.order;
+
+import org.apache.ibatis.annotations.Mapper;
+
+/**
+ * 订单持久层。
+ *
+ * <p>返回数据库实体 {@link Order}，不直接返回 Web DTO；SQL 放在
+ * {@code src/main/resources/mapper/OrderMapper.xml}，方便后续写动态 SQL。</p>
+ */
+@Mapper
+public interface OrderMapper {
+
+    Order findById(Long id);
+}
