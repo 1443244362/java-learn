@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -25,6 +26,9 @@ class OrderServiceTest {
     @Mock
     private OrderMapper orderMapper;
 
+    @Mock
+    private OrderIdempotencyMapper idempotencyMapper;
+
     @InjectMocks
     private OrderService orderService;
 
@@ -44,6 +48,62 @@ class OrderServiceTest {
         assertThat(response.status()).isEqualTo("CREATED");
         assertThat(response.version()).isZero();
         verify(orderMapper).insert(any(Order.class));
+    }
+
+    @Test
+    void createWithIdempotencyKeyWritesMappingInSameFlow() {
+        when(idempotencyMapper.findOrderIdByKey("key-1")).thenReturn(null);
+        when(orderMapper.insert(any(Order.class))).thenAnswer(invocation -> {
+            Order order = invocation.getArgument(0);
+            order.setId(8L);
+            return 1;
+        });
+        when(idempotencyMapper.insert("key-1", 8L)).thenReturn(1);
+
+        OrderResponse response = orderService.create(
+                new CreateOrderRequest("键盘", 1, new BigDecimal("19.90")), "key-1");
+
+        assertThat(response.id()).isEqualTo(8L);
+        verify(idempotencyMapper).insert("key-1", 8L);
+    }
+
+    @Test
+    void createWithSameKeyReplaysExistingOrder() {
+        when(idempotencyMapper.findOrderIdByKey("key-1")).thenReturn(7L);
+        when(orderMapper.findById(7L)).thenReturn(order(7L, "CREATED", 0));
+
+        OrderResponse response = orderService.create(
+                new CreateOrderRequest("键盘", 1, new BigDecimal("19.90")), "key-1");
+
+        assertThat(response.id()).isEqualTo(7L);
+        verify(orderMapper, never()).insert(any(Order.class));
+    }
+
+    @Test
+    void createRejectsConcurrentDuplicateKey() {
+        when(idempotencyMapper.findOrderIdByKey("key-1")).thenReturn(null);
+        when(orderMapper.insert(any(Order.class))).thenAnswer(invocation -> {
+            Order order = invocation.getArgument(0);
+            order.setId(9L);
+            return 1;
+        });
+        when(idempotencyMapper.insert("key-1", 9L))
+                .thenThrow(new DuplicateKeyException("duplicate"));
+
+        assertThatThrownBy(() -> orderService.create(
+                new CreateOrderRequest("键盘", 1, new BigDecimal("19.90")), "key-1"))
+                .isInstanceOf(IdempotencyConflictException.class);
+    }
+
+    @Test
+    void createRejectsTooLongIdempotencyKey() {
+        String key = "x".repeat(65);
+
+        assertThatThrownBy(() -> orderService.create(
+                new CreateOrderRequest("键盘", 1, new BigDecimal("19.90")), key))
+                .isInstanceOf(InvalidIdempotencyKeyException.class);
+
+        verify(orderMapper, never()).insert(any(Order.class));
     }
 
     @Test

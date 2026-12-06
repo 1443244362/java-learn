@@ -1,5 +1,6 @@
 package com.example.orderservice.order;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,13 +16,39 @@ import java.util.Optional;
 public class OrderService {
 
     private final OrderMapper orderMapper;
+    private final OrderIdempotencyMapper idempotencyMapper;
 
-    public OrderService(OrderMapper orderMapper) {
+    public OrderService(OrderMapper orderMapper, OrderIdempotencyMapper idempotencyMapper) {
         this.orderMapper = orderMapper;
+        this.idempotencyMapper = idempotencyMapper;
     }
 
     @Transactional
     public OrderResponse create(CreateOrderRequest request) {
+        return create(request, null);
+    }
+
+    /**
+     * 创建订单；带幂等键时，同一个键只会真正创建一次。
+     *
+     * <p>先查幂等表，命中就直接返回第一次创建的订单；未命中则插入订单和幂等记录。
+     * 两者在同一事务中，任何一步失败都会一起回滚。</p>
+     */
+    @Transactional
+    public OrderResponse create(CreateOrderRequest request, String idempotencyKey) {
+        String key = normalizeKey(idempotencyKey);
+
+        if (key != null) {
+            Long existingOrderId = idempotencyMapper.findOrderIdByKey(key);
+            if (existingOrderId != null) {
+                Order existing = orderMapper.findById(existingOrderId);
+                if (existing == null) {
+                    throw new IllegalStateException("幂等记录指向不存在的订单：" + existingOrderId);
+                }
+                return toResponse(existing);
+            }
+        }
+
         Order order = new Order();
         order.setProductName(request.productName());
         order.setQuantity(request.quantity());
@@ -29,7 +56,28 @@ public class OrderService {
         order.setStatus(OrderStatus.CREATED.name());
         order.setVersion(0);
         orderMapper.insert(order);
+
+        if (key != null) {
+            try {
+                idempotencyMapper.insert(key, order.getId());
+            } catch (DuplicateKeyException exception) {
+                // 并发下另一个请求先写入了同一个 key；当前事务回滚，客户端重试即可读到第一次结果。
+                throw new IdempotencyConflictException(key);
+            }
+        }
+
         return toResponse(order);
+    }
+
+    private static String normalizeKey(String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            return null;
+        }
+        String key = idempotencyKey.trim();
+        if (key.length() > 64) {
+            throw new InvalidIdempotencyKeyException("幂等键不能超过 64 个字符");
+        }
+        return key;
     }
 
     public Optional<OrderResponse> findById(Long id) {

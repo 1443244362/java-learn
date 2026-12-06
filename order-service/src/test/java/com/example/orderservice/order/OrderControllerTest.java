@@ -14,6 +14,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -37,7 +38,7 @@ class OrderControllerTest {
 
     @Test
     void createsOrderAndReturns201WithLocation() throws Exception {
-        when(orderService.create(any(CreateOrderRequest.class)))
+        when(orderService.create(any(CreateOrderRequest.class), any()))
                 .thenReturn(new OrderResponse(7L, "键盘", 2, new BigDecimal("199.00"), "CREATED", 0));
 
         mockMvc.perform(post("/api/orders")
@@ -49,6 +50,22 @@ class OrderControllerTest {
                 .andExpect(header().string("Location", "/api/orders/7"))
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(7));
+    }
+
+    @Test
+    void passesIdempotencyKeyHeaderToService() throws Exception {
+        when(orderService.create(any(CreateOrderRequest.class), eq("key-1")))
+                .thenReturn(new OrderResponse(7L, "键盘", 1, new BigDecimal("19.90"), "CREATED", 0));
+
+        mockMvc.perform(post("/api/orders")
+                        .header("Idempotency-Key", "key-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"productName":"键盘","quantity":1,"totalAmount":19.90}
+                                """))
+                .andExpect(status().isCreated());
+
+        verify(orderService).create(any(CreateOrderRequest.class), eq("key-1"));
     }
 
     @Test

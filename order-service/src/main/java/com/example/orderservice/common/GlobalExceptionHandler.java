@@ -1,5 +1,7 @@
 package com.example.orderservice.common;
 
+import com.example.orderservice.order.IdempotencyConflictException;
+import com.example.orderservice.order.InvalidIdempotencyKeyException;
 import com.example.orderservice.order.OrderNotFoundException;
 import com.example.orderservice.order.OrderStateException;
 import com.example.orderservice.order.OrderVersionConflictException;
@@ -85,6 +87,19 @@ public class GlobalExceptionHandler {
         log.debug("Media type not supported: {}", exception.getContentType());
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
                 .body(ApiResponse.failure("不支持的媒体类型：" + exception.getContentType()));
+    }
+
+    @ExceptionHandler(InvalidIdempotencyKeyException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidIdempotencyKey(InvalidIdempotencyKeyException exception) {
+        log.debug("Invalid idempotency key: {}", exception.getMessage());
+        return ResponseEntity.badRequest().body(ApiResponse.failure(exception.getMessage()));
+    }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleIdempotencyConflict(IdempotencyConflictException exception) {
+        log.debug("Idempotency conflict: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.failure(exception.getMessage()));
     }
 
     @ExceptionHandler(OrderNotFoundException.class)
