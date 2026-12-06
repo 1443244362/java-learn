@@ -23,6 +23,35 @@
         VALUES (#{productName}, #{quantity}, #{totalAmount}, #{status}, NOW(), 0)
     </insert>
 
+    <sql id="statusFilter">
+        <where>
+            <if test="status != null and status != ''">
+                status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="findPage" resultType="com.example.orderservice.order.Order">
+        SELECT id,
+               product_name,
+               quantity,
+               total_amount,
+               status,
+               created_at,
+               updated_at,
+               version
+        FROM orders
+        <include refid="statusFilter"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM orders
+        <include refid="statusFilter"/>
+    </select>
+
     <update id="updateStatus">
         UPDATE orders
         SET status     = #{status},

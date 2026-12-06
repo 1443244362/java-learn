@@ -8,6 +8,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
@@ -34,6 +35,20 @@ class OrderControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(new OrderController(orderService))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+    }
+
+    @Test
+    void listsOrdersWithPageMetadata() throws Exception {
+        when(orderService.findPage(null, 0, 20)).thenReturn(new PageResponse<>(
+                List.of(new OrderResponse(1L, "键盘", 1, new BigDecimal("19.90"), "CREATED", 0)),
+                0, 20, 1, 1));
+
+        mockMvc.perform(get("/api/orders"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("OK"))
+                .andExpect(jsonPath("$.data.items[0].id").value(1))
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.totalPages").value(1));
     }
 
     @Test

@@ -4,6 +4,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -83,6 +84,22 @@ public class OrderService {
     public Optional<OrderResponse> findById(Long id) {
         return Optional.ofNullable(orderMapper.findById(id))
                 .map(OrderService::toResponse);
+    }
+
+    public PageResponse<OrderResponse> findPage(OrderStatus status, int page, int size) {
+        String statusValue = status == null ? null : status.name();
+        long offset = (long) page * size;
+        List<Order> rows = orderMapper.findPage(statusValue, offset, size);
+        long total = orderMapper.count(statusValue);
+        int totalPages = total == 0 ? 0 : (int) ((total + size - 1) / size);
+
+        return new PageResponse<>(
+                rows.stream().map(OrderService::toResponse).toList(),
+                page,
+                size,
+                total,
+                totalPages
+        );
     }
 
     /**

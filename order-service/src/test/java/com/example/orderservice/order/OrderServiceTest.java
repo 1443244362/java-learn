@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -125,6 +126,21 @@ class OrderServiceTest {
         when(orderMapper.findById(99L)).thenReturn(null);
 
         assertThat(orderService.findById(99L)).isEmpty();
+    }
+
+    @Test
+    void findPageReturnsSliceAndTotal() {
+        when(orderMapper.findPage("PAID", 20, 20))
+                .thenReturn(List.of(order(2L, "PAID", 1), order(1L, "PAID", 1)));
+        when(orderMapper.count("PAID")).thenReturn(21L);
+
+        PageResponse<OrderResponse> page = orderService.findPage(OrderStatus.PAID, 1, 20);
+
+        assertThat(page.page()).isEqualTo(1);
+        assertThat(page.size()).isEqualTo(20);
+        assertThat(page.total()).isEqualTo(21);
+        assertThat(page.totalPages()).isEqualTo(2);
+        assertThat(page.items()).hasSize(2);
     }
 
     @Test
