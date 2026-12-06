@@ -48,8 +48,11 @@ security:
     secret: ${JWT_SECRET:dev-only-secret-change-me-32-bytes-minimum}
     expires-in-seconds: 7200
 
-clients:
-  product:
-    base-url: ${PRODUCT_SERVICE_URL:http://localhost:8081}
-  inventory:
-    base-url: ${INVENTORY_SERVICE_URL:http://localhost:8082}
+app:
+  discovery:
+    # 本地没有 Nacos 时的实例清单；同一个服务写多个地址即可轮询。
+    services:
+      product-service:
+        - "${PRODUCT_SERVICE_URL:http://localhost:8081}"
+      inventory-service:
+        - "${INVENTORY_SERVICE_URL:http://localhost:8082}"

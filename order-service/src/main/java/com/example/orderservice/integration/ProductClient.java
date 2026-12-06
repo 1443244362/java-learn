@@ -1,6 +1,6 @@
 package com.example.orderservice.integration;
 
-import org.springframework.beans.factory.annotation.Qualifier;
+import com.example.orderservice.discovery.ServiceNames;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -12,16 +12,17 @@ import java.util.Optional;
 @Component
 public class ProductClient {
 
-    private final RestClient restClient;
+    private final ServiceRestClientFactory clients;
 
-    public ProductClient(@Qualifier("productRestClient") RestClient restClient) {
-        this.restClient = restClient;
+    public ProductClient(ServiceRestClientFactory clients) {
+        this.clients = clients;
     }
 
     public Optional<ProductView> findByName(String name) {
         if (name == null || name.isBlank()) {
             return Optional.empty();
         }
+        RestClient restClient = clients.create(ServiceNames.PRODUCT);
         try {
             Envelope response = restClient.get()
                     .uri(builder -> builder.path("/api/products").queryParam("name", name).build())

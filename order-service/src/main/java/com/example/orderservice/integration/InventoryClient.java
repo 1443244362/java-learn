@@ -1,6 +1,6 @@
 package com.example.orderservice.integration;
 
-import org.springframework.beans.factory.annotation.Qualifier;
+import com.example.orderservice.discovery.ServiceNames;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -9,13 +9,14 @@ import org.springframework.web.client.RestClientResponseException;
 @Component
 public class InventoryClient {
 
-    private final RestClient restClient;
+    private final ServiceRestClientFactory clients;
 
-    public InventoryClient(@Qualifier("inventoryRestClient") RestClient restClient) {
-        this.restClient = restClient;
+    public InventoryClient(ServiceRestClientFactory clients) {
+        this.clients = clients;
     }
 
     public InventoryView reserve(Long productId, int quantity) {
+        RestClient restClient = clients.create(ServiceNames.INVENTORY);
         try {
             Envelope response = restClient.post()
                     .uri(builder -> builder.path("/api/inventory/{productId}/reserve")
