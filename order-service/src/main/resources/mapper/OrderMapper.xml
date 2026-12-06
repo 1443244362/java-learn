@@ -17,4 +17,10 @@
         WHERE id = #{id}
     </select>
 
+    <insert id="insert" parameterType="com.example.orderservice.order.Order"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO orders (product_name, quantity, total_amount, status, updated_at, version)
+        VALUES (#{productName}, #{quantity}, #{totalAmount}, #{status}, NOW(), 0)
+    </insert>
+
 </mapper>

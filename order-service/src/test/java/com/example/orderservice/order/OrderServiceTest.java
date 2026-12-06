@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -20,6 +22,23 @@ class OrderServiceTest {
 
     @InjectMocks
     private OrderService orderService;
+
+    @Test
+    void createInsertsOrderAndReturnsGeneratedId() {
+        when(orderMapper.insert(any(Order.class))).thenAnswer(invocation -> {
+            Order order = invocation.getArgument(0);
+            order.setId(7L);
+            return 1;
+        });
+
+        OrderResponse response = orderService.create(
+                new CreateOrderRequest("键盘", 2, new BigDecimal("199.00")));
+
+        assertThat(response.id()).isEqualTo(7L);
+        assertThat(response.productName()).isEqualTo("键盘");
+        assertThat(response.status()).isEqualTo("CREATED");
+        verify(orderMapper).insert(any(Order.class));
+    }
 
     @Test
     void findByIdMapsEntityToResponse() {

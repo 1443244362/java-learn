@@ -12,4 +12,6 @@ import org.apache.ibatis.annotations.Mapper;
 public interface OrderMapper {
 
     Order findById(Long id);
+
+    int insert(Order order);
 }

@@ -1,11 +1,12 @@
 package com.example.orderservice.order;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
 /**
- * 订单查询的业务层。
+ * 订单业务层。
  *
  * <p>负责把持久层实体 {@link Order} 转成接口 DTO {@link OrderResponse}，
  * 避免 Controller 或 Mapper 直接依赖数据库结构。</p>
@@ -17,6 +18,17 @@ public class OrderService {
 
     public OrderService(OrderMapper orderMapper) {
         this.orderMapper = orderMapper;
+    }
+
+    @Transactional
+    public OrderResponse create(CreateOrderRequest request) {
+        Order order = new Order();
+        order.setProductName(request.productName());
+        order.setQuantity(request.quantity());
+        order.setTotalAmount(request.totalAmount());
+        order.setStatus(OrderStatus.CREATED.name());
+        orderMapper.insert(order);
+        return toResponse(order);
     }
 
     public Optional<OrderResponse> findById(Long id) {

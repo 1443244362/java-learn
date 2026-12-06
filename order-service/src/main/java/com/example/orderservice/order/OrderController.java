@@ -4,8 +4,12 @@ import com.example.orderservice.common.ApiResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
 
 /** HTTP 请求入口：负责路由和 HTTP 状态码，不承载订单业务规则。 */
 @RestController
@@ -16,6 +20,13 @@ public class OrderController {
 
     public OrderController(OrderService orderService) {
         this.orderService = orderService;
+    }
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<OrderResponse>> create(@RequestBody CreateOrderRequest request) {
+        OrderResponse created = orderService.create(request);
+        return ResponseEntity.created(URI.create("/api/orders/" + created.id()))
+                .body(ApiResponse.success(created));
     }
 
     @GetMapping("/{id}")
