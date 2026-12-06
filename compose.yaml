@@ -59,6 +59,18 @@ services:
       retries: 3
       start_period: 40s
 
+  config-service:
+    build:
+      context: ./config-service
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
   gateway-service:
     build:
       context: ./gateway-service
@@ -67,6 +79,7 @@ services:
       ORDER_SERVICE_URL: http://order-service:8080
       PRODUCT_SERVICE_URL: http://product-service:8081
       INVENTORY_SERVICE_URL: http://inventory-service:8082
+      CONFIG_SERVICE_URL: http://config-service:8083
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-32-bytes-minimum}
       TZ: Asia/Shanghai
     ports:
@@ -77,6 +90,8 @@ services:
       product-service:
         condition: service_healthy
       inventory-service:
+        condition: service_healthy
+      config-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]

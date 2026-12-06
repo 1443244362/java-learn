@@ -29,17 +29,28 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Order(Ordered.HIGHEST_PRECEDENCE + 20)
 public class GatewayRateLimitFilter extends OncePerRequestFilter {
 
-    private final int requestsPerSecond;
+    private volatile int requestsPerSecond;
     private final ObjectMapper objectMapper;
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
     public GatewayRateLimitFilter(@Value("${app.gateway.rate-limit.requests-per-second:20}") int requestsPerSecond,
                                   ObjectMapper objectMapper) {
+        setRequestsPerSecond(requestsPerSecond);
+        this.objectMapper = objectMapper;
+    }
+
+    /**
+     * 配置中心热更新入口：只改变后续请求的阈值，不清空当前窗口计数。
+     */
+    public void setRequestsPerSecond(int requestsPerSecond) {
         if (requestsPerSecond <= 0) {
             throw new IllegalArgumentException("requests-per-second 必须大于 0");
         }
         this.requestsPerSecond = requestsPerSecond;
-        this.objectMapper = objectMapper;
+    }
+
+    public int requestsPerSecond() {
+        return requestsPerSecond;
     }
 
     @Override

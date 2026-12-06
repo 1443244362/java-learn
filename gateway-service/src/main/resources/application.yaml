@@ -36,3 +36,6 @@ app:
         base-url: "${INVENTORY_SERVICE_URL:http://localhost:8082}"
     rate-limit:
       requests-per-second: 20
+    config-service-url: "${CONFIG_SERVICE_URL:http://localhost:8083}"
+    # 拉模式刷新间隔；生产 Nacos 通常是长轮询 + 推送，但仍建议保留兜底轮询。
+    config-refresh-ms: 3000

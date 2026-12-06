@@ -16,5 +16,6 @@
         <module>product-service</module>
         <module>inventory-service</module>
         <module>gateway-service</module>
+        <module>config-service</module>
     </modules>
 </project>
