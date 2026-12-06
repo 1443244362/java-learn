@@ -10,6 +10,8 @@ spring:
     # 本地已有 orders 表但没有 Flyway 历史表时，先 baseline 到 V1，再执行 V2。
     baseline-on-migrate: true
     baseline-version: 1
+    # 生产禁止 flyway clean，避免误删整个 schema。
+    clean-disabled: true
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
