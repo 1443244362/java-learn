@@ -39,11 +39,18 @@ services:
       DB_USERNAME: zm
       DB_PASSWORD: ${DB_PASSWORD:-123456}
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-32-bytes-minimum}
+      PRODUCT_SERVICE_URL: http://product-service:8081
+      INVENTORY_SERVICE_URL: http://inventory-service:8082
       TZ: Asia/Shanghai
     ports:
-      - "8080:8080"
+      # 宿主机暴露 18085，8080 留给网关
+      - "18085:8080"
     depends_on:
       mysql:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      inventory-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
@@ -51,6 +58,32 @@ services:
       timeout: 3s
       retries: 3
       start_period: 40s
+
+  gateway-service:
+    build:
+      context: ./gateway-service
+    environment:
+      # 网关是唯一入口；下游用 Compose 服务名
+      ORDER_SERVICE_URL: http://order-service:8080
+      PRODUCT_SERVICE_URL: http://product-service:8081
+      INVENTORY_SERVICE_URL: http://inventory-service:8082
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-32-bytes-minimum}
+      TZ: Asia/Shanghai
+    ports:
+      - "8080:8080"
+    depends_on:
+      order-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      inventory-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
 
   product-service:
     build:

@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+security:
+  jwt:
+    # 必须与 order-service 使用同一个密钥；生产由配置中心/Secret 注入。
+    secret: ${JWT_SECRET:dev-only-secret-change-me-32-bytes-minimum}
+
+app:
+  gateway:
+    routes:
+      auth:
+        prefix: /api/auth
+        base-url: "${ORDER_SERVICE_URL:http://localhost:18085}"
+      orders:
+        prefix: /api/orders
+        base-url: "${ORDER_SERVICE_URL:http://localhost:18085}"
+      products:
+        prefix: /api/products
+        base-url: "${PRODUCT_SERVICE_URL:http://localhost:8081}"
+      inventory:
+        prefix: /api/inventory
+        base-url: "${INVENTORY_SERVICE_URL:http://localhost:8082}"
+    rate-limit:
+      requests-per-second: 20
