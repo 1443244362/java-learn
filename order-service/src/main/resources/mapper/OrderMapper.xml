@@ -23,4 +23,13 @@
         VALUES (#{productName}, #{quantity}, #{totalAmount}, #{status}, NOW(), 0)
     </insert>
 
+    <update id="updateStatus">
+        UPDATE orders
+        SET status     = #{status},
+            version    = version + 1,
+            updated_at = NOW()
+        WHERE id = #{id}
+          AND version = #{version}
+    </update>
+
 </mapper>

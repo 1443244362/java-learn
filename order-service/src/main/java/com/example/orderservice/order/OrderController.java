@@ -4,6 +4,7 @@ import com.example.orderservice.common.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -29,6 +30,13 @@ public class OrderController {
         OrderResponse created = orderService.create(request);
         return ResponseEntity.created(URI.create("/api/orders/" + created.id()))
                 .body(ApiResponse.success(created));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ApiResponse<OrderResponse>> updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateOrderStatusRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(orderService.updateStatus(id, request)));
     }
 
     @GetMapping("/{id}")

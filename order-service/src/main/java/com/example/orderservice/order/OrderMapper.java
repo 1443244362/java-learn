@@ -1,6 +1,7 @@
 package com.example.orderservice.order;
 
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * 订单持久层。
@@ -14,4 +15,8 @@ public interface OrderMapper {
     Order findById(Long id);
 
     int insert(Order order);
+
+    int updateStatus(@Param("id") Long id,
+                     @Param("status") String status,
+                     @Param("version") Integer version);
 }

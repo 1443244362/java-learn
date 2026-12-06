@@ -27,6 +27,7 @@ public class OrderService {
         order.setQuantity(request.quantity());
         order.setTotalAmount(request.totalAmount());
         order.setStatus(OrderStatus.CREATED.name());
+        order.setVersion(0);
         orderMapper.insert(order);
         return toResponse(order);
     }
@@ -36,13 +37,41 @@ public class OrderService {
                 .map(OrderService::toResponse);
     }
 
+    /**
+     * 修改订单状态：先校验状态机，再用 version 做乐观锁。
+     *
+     * <p>更新条件带 {@code version = ?}，如果影响行数为 0，说明读取之后
+     * 有别的请求改过这条记录，当前请求不能覆盖，返回冲突。</p>
+     */
+    @Transactional
+    public OrderResponse updateStatus(Long id, UpdateOrderStatusRequest request) {
+        Order current = orderMapper.findById(id);
+        if (current == null) {
+            throw new OrderNotFoundException(id);
+        }
+
+        OrderStatus currentStatus = OrderStatus.valueOf(current.getStatus());
+        if (!currentStatus.canTransitionTo(request.status())) {
+            throw new OrderStateException(
+                    "不允许从 " + currentStatus + " 变更为 " + request.status());
+        }
+
+        int updated = orderMapper.updateStatus(id, request.status().name(), request.version());
+        if (updated == 0) {
+            throw new OrderVersionConflictException(id);
+        }
+
+        return toResponse(orderMapper.findById(id));
+    }
+
     private static OrderResponse toResponse(Order order) {
         return new OrderResponse(
                 order.getId(),
                 order.getProductName(),
                 order.getQuantity(),
                 order.getTotalAmount(),
-                order.getStatus()
+                order.getStatus(),
+                order.getVersion()
         );
     }
 }

@@ -1,5 +1,8 @@
 package com.example.orderservice.common;
 
+import com.example.orderservice.order.OrderNotFoundException;
+import com.example.orderservice.order.OrderStateException;
+import com.example.orderservice.order.OrderVersionConflictException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -82,6 +85,27 @@ public class GlobalExceptionHandler {
         log.debug("Media type not supported: {}", exception.getContentType());
         return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
                 .body(ApiResponse.failure("不支持的媒体类型：" + exception.getContentType()));
+    }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleOrderNotFound(OrderNotFoundException exception) {
+        log.debug("Order not found: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.failure(exception.getMessage()));
+    }
+
+    @ExceptionHandler(OrderStateException.class)
+    public ResponseEntity<ApiResponse<Void>> handleOrderState(OrderStateException exception) {
+        log.debug("Illegal order state transition: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.failure(exception.getMessage()));
+    }
+
+    @ExceptionHandler(OrderVersionConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> handleVersionConflict(OrderVersionConflictException exception) {
+        log.debug("Order version conflict: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.failure(exception.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

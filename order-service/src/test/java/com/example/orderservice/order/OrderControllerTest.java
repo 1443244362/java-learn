@@ -12,9 +12,11 @@ import java.util.Optional;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -36,7 +38,7 @@ class OrderControllerTest {
     @Test
     void createsOrderAndReturns201WithLocation() throws Exception {
         when(orderService.create(any(CreateOrderRequest.class)))
-                .thenReturn(new OrderResponse(7L, "键盘", 2, new BigDecimal("199.00"), "CREATED"));
+                .thenReturn(new OrderResponse(7L, "键盘", 2, new BigDecimal("199.00"), "CREATED", 0));
 
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -74,9 +76,65 @@ class OrderControllerTest {
     }
 
     @Test
+    void updatesOrderStatusAndReturnsNewVersion() throws Exception {
+        when(orderService.updateStatus(eq(1001L), any(UpdateOrderStatusRequest.class)))
+                .thenReturn(new OrderResponse(1001L, "键盘", 1, new BigDecimal("19.90"), "PAID", 1));
+
+        mockMvc.perform(patch("/api/orders/1001/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"PAID","version":0}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.status").value("PAID"))
+                .andExpect(jsonPath("$.data.version").value(1));
+    }
+
+    @Test
+    void returns404WhenUpdatingMissingOrder() throws Exception {
+        when(orderService.updateStatus(eq(99L), any(UpdateOrderStatusRequest.class)))
+                .thenThrow(new OrderNotFoundException(99L));
+
+        mockMvc.perform(patch("/api/orders/99/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"PAID","version":0}
+                                """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message", containsString("99")));
+    }
+
+    @Test
+    void returns409WhenStateTransitionIsIllegal() throws Exception {
+        when(orderService.updateStatus(eq(1001L), any(UpdateOrderStatusRequest.class)))
+                .thenThrow(new OrderStateException("不允许从 CANCELLED 变更为 PAID"));
+
+        mockMvc.perform(patch("/api/orders/1001/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"PAID","version":0}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message", containsString("CANCELLED")));
+    }
+
+    @Test
+    void returns400WhenStatusIsUnknown() throws Exception {
+        mockMvc.perform(patch("/api/orders/1001/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"SHIPPED","version":0}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
     void returnsOrderWhenFound() throws Exception {
         when(orderService.findById(1001L))
-                .thenReturn(Optional.of(new OrderResponse(1001L, "键盘", 1, new BigDecimal("19.90"), "CREATED")));
+                .thenReturn(Optional.of(new OrderResponse(1001L, "键盘", 1, new BigDecimal("19.90"), "CREATED", 0)));
 
         mockMvc.perform(get("/api/orders/1001"))
                 .andExpect(status().isOk())

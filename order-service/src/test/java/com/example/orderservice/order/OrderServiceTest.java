@@ -10,7 +10,12 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -37,17 +42,13 @@ class OrderServiceTest {
         assertThat(response.id()).isEqualTo(7L);
         assertThat(response.productName()).isEqualTo("键盘");
         assertThat(response.status()).isEqualTo("CREATED");
+        assertThat(response.version()).isZero();
         verify(orderMapper).insert(any(Order.class));
     }
 
     @Test
     void findByIdMapsEntityToResponse() {
-        Order order = new Order();
-        order.setId(1L);
-        order.setProductName("键盘");
-        order.setQuantity(2);
-        order.setTotalAmount(new BigDecimal("199.00"));
-        order.setStatus("CREATED");
+        Order order = order(1L, "CREATED", 0);
         when(orderMapper.findById(1L)).thenReturn(order);
 
         Optional<OrderResponse> result = orderService.findById(1L);
@@ -56,6 +57,7 @@ class OrderServiceTest {
         assertThat(result.get().id()).isEqualTo(1L);
         assertThat(result.get().productName()).isEqualTo("键盘");
         assertThat(result.get().totalAmount()).isEqualByComparingTo(new BigDecimal("199.00"));
+        assertThat(result.get().version()).isZero();
     }
 
     @Test
@@ -63,5 +65,63 @@ class OrderServiceTest {
         when(orderMapper.findById(99L)).thenReturn(null);
 
         assertThat(orderService.findById(99L)).isEmpty();
+    }
+
+    @Test
+    void updateStatusMovesCreatedToPaidAndBumpsVersion() {
+        when(orderMapper.findById(1L))
+                .thenReturn(order(1L, "CREATED", 0))
+                .thenReturn(order(1L, "PAID", 1));
+        when(orderMapper.updateStatus(1L, "PAID", 0)).thenReturn(1);
+
+        OrderResponse response = orderService.updateStatus(
+                1L, new UpdateOrderStatusRequest(OrderStatus.PAID, 0));
+
+        assertThat(response.status()).isEqualTo("PAID");
+        assertThat(response.version()).isEqualTo(1);
+        verify(orderMapper).updateStatus(1L, "PAID", 0);
+    }
+
+    @Test
+    void updateStatusRejectsIllegalTransition() {
+        when(orderMapper.findById(1L)).thenReturn(order(1L, "CANCELLED", 0));
+
+        assertThatThrownBy(() -> orderService.updateStatus(
+                1L, new UpdateOrderStatusRequest(OrderStatus.PAID, 0)))
+                .isInstanceOf(OrderStateException.class)
+                .hasMessageContaining("CANCELLED");
+
+        verify(orderMapper, never()).updateStatus(anyLong(), anyString(), anyInt());
+    }
+
+    @Test
+    void updateStatusRejectsStaleVersion() {
+        when(orderMapper.findById(1L)).thenReturn(order(1L, "CREATED", 1));
+        when(orderMapper.updateStatus(1L, "PAID", 0)).thenReturn(0);
+
+        assertThatThrownBy(() -> orderService.updateStatus(
+                1L, new UpdateOrderStatusRequest(OrderStatus.PAID, 0)))
+                .isInstanceOf(OrderVersionConflictException.class);
+    }
+
+    @Test
+    void updateStatusThrowsWhenOrderMissing() {
+        when(orderMapper.findById(99L)).thenReturn(null);
+
+        assertThatThrownBy(() -> orderService.updateStatus(
+                99L, new UpdateOrderStatusRequest(OrderStatus.PAID, 0)))
+                .isInstanceOf(OrderNotFoundException.class)
+                .hasMessageContaining("99");
+    }
+
+    private static Order order(Long id, String status, int version) {
+        Order order = new Order();
+        order.setId(id);
+        order.setProductName("键盘");
+        order.setQuantity(2);
+        order.setTotalAmount(new BigDecimal("199.00"));
+        order.setStatus(status);
+        order.setVersion(version);
+        return order;
     }
 }
