@@ -1,0 +1,56 @@
+# 本地/演示用 Compose。生产不要直接使用这里的默认密码。
+#
+#   docker compose up --build
+#   docker compose down -v   # 连数据卷一起删，谨慎
+#
+# 首次启动：MySQL 建空库 → order-service 启动 → Flyway 执行 V1/V2/V3，
+# 不需要手工执行 SQL。
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: java-learn
+      MYSQL_USER: zm
+      MYSQL_PASSWORD: ${DB_PASSWORD:-123456}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # 宿主机 3307，避免和本机已装的 3306 冲突
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  order-service:
+    build:
+      context: ./order-service
+    environment:
+      # 容器内用服务名 mysql，不是 localhost
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/java-learn?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai"
+      DB_USERNAME: zm
+      DB_PASSWORD: ${DB_PASSWORD:-123456}
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-32-bytes-minimum}
+      TZ: Asia/Shanghai
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  mysql-data:

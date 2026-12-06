@@ -1,0 +1,11 @@
+# 构建上下文只需要源码和 pom；不要把 target、IDE、Git 历史打进去
+target/
+.idea/
+*.iml
+.git/
+.gitignore
+.gitattributes
+mvnw
+mvnw.cmd
+.mvn/
+*.md
