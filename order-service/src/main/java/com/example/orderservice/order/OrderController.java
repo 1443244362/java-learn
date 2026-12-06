@@ -1,6 +1,7 @@
 package com.example.orderservice.order;
 
 import com.example.orderservice.common.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +24,8 @@ public class OrderController {
     }
 
     @PostMapping
-    public ResponseEntity<ApiResponse<OrderResponse>> create(@RequestBody CreateOrderRequest request) {
+    public ResponseEntity<ApiResponse<OrderResponse>> create(
+            @Valid @RequestBody CreateOrderRequest request) {
         OrderResponse created = orderService.create(request);
         return ResponseEntity.created(URI.create("/api/orders/" + created.id()))
                 .body(ApiResponse.success(created));

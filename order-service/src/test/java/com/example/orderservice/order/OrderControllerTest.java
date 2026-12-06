@@ -50,6 +50,30 @@ class OrderControllerTest {
     }
 
     @Test
+    void rejectsBlankProductNameBeforeCallingService() throws Exception {
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"productName":"   ","quantity":1,"totalAmount":19.90}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message", containsString("商品名不能为空")));
+    }
+
+    @Test
+    void rejectsQuantityBelowOne() throws Exception {
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"productName":"键盘","quantity":0,"totalAmount":19.90}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message", containsString("数量至少为 1")));
+    }
+
+    @Test
     void returnsOrderWhenFound() throws Exception {
         when(orderService.findById(1001L))
                 .thenReturn(Optional.of(new OrderResponse(1001L, "键盘", 1, new BigDecimal("19.90"), "CREATED")));
