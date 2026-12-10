@@ -158,7 +158,11 @@ curl.exe -s -X PATCH "$base/api/orders/1/status" -H "Content-Type: application/j
 
 ---
 
-## 5. 中间件环境（本机安装，无需 Docker）
+## 5. 中间件环境
+
+推荐用项目根目录的 [docker-compose.yml](../../docker-compose.yml) 一键启动（`docker compose up -d`），覆盖 Nacos / Redis / Sentinel / RocketMQ / Seata。RocketMQ、Seata 这类组件二进制安装非常繁琐，Docker 最省事。
+
+若坚持不用 Docker，用二进制安装：
 
 | 组件 | 本机安装方式 |
 |---|---|
