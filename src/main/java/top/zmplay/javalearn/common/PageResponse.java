@@ -6,7 +6,7 @@ import java.util.List;
  * 通用分页响应壳，不绑定具体业务对象。
  *
  * @param items     当前页数据
- * @param page      页码（从 0 开始）
+ * @param page      页码（从 1 开始）
  * @param size      每页条数
  * @param total     过滤后的总条数
  * @param totalPages 总页数

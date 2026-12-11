@@ -1,6 +1,8 @@
 package top.zmplay.javalearn.order;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
 
@@ -24,4 +26,17 @@ public interface OrderMapper extends BaseMapper<Order> {
     int updateStatus(@Param("id") Long id,
                      @Param("status") String status,
                      @Param("version") Integer version);
+
+    /**
+     * 条件 + 分页的组合查询。keyword 与 status 传 null 表示不参与过滤。
+     * status 由枚举转成库里存的字符串，转换只发生在持久层。
+     */
+    default Page<Order> searchPage(String keyword, OrderStatus status, long current, long size) {
+        LambdaQueryWrapper<Order> wrapper = new LambdaQueryWrapper<Order>()
+                .eq(status != null, Order::getStatus, status == null ? null : status.name())
+                .like(keyword != null && !keyword.isBlank(), Order::getProductName, keyword)
+                .orderByDesc(Order::getCreatedAt)
+                .orderByDesc(Order::getId);
+        return selectPage(new Page<>(current, size), wrapper);
+    }
 }

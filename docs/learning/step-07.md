@@ -96,7 +96,7 @@ public ApiResponse<PageResponse<OrderResponse>> list(
 }
 ```
 
-- `page` 从 0 开始，负数拒绝；
+- `page` 从 1 开始，小于 1 拒绝；
 - `size` 限制 1–100，防止 `size=1000000` 打爆数据库；
 - `status` 不传就是全部；传非法枚举由 Spring 转成 400。
 
@@ -160,7 +160,7 @@ resources/mapper/OrderMapper.xml    # LIMIT/OFFSET + COUNT
 
 ```powershell
 # 第一页，每页 2 条
-curl.exe "http://localhost:8080/api/orders?page=0&size=2"
+curl.exe "http://localhost:8080/api/orders?page=1&size=2"
 
 # 只看 PAID
 curl.exe "http://localhost:8080/api/orders?status=PAID"

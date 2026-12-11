@@ -34,7 +34,7 @@
 |---|---|---|---|
 | 一 | Spring Boot 单体夯实 | 01~13 | ✅ 本次已落地核心（见 §3） |
 | 二 | 微服务拆分与服务间调用 | 14~15 | 计划中 |
-| 三 | Spring Cloud Alibaba 真实接入 | 16~19 + 25 | 计划中 |
+| 三 | Spring Cloud 全家桶（原理版 + 实战版） | 16~19 + 26~31 + 25 | 计划中 |
 | 四 | 可靠消息与分布式事务 | 20 + 23 + 24 | 计划中 |
 | 五 | 缓存与可观测性 | 21 + 22 | 计划中 |
 | 六 | 容器化与部署 | 13 + K8s | 计划中 |
@@ -67,13 +67,31 @@
 - **step 14** — 按业务边界拆 product / inventory / order，**不共享数据库**。
 - **step 15** — 服务间 HTTP 调用（RestClient/OpenFeign），处理 404/409/502/超时。
 
-### 阶段三：Spring Cloud Alibaba（step 16~19 + 25）
+### 阶段三：Spring Cloud 全家桶（step 16~19 原理版 + 26~31 实战版）
 
-- **step 16** — Nacos 服务发现（替换旧文档的"本地注册表"）。
-- **step 17** — Spring Cloud Gateway（路由 + JWT + 限流 + CORS）。
-- **step 18** — Nacos 配置中心（热更新、拉/推模式）。
-- **step 19** — Sentinel 熔断/降级/限流（替换 Resilience4j）。
-- **step 25** — 一键接入汇总：Nacos + OpenFeign + Sentinel + Gateway 的版本矩阵与配置形态。
+阶段三分两条线：**先用本地实现讲原理（16~19），再用真实组件做实战（26~31）**。原理版的价值是每一步都能跑通、不需要装中间件；实战版才是公司里真正用的形态。
+
+**3.1 原理与本地实现（16~19）**
+
+- **step 16** — 服务注册与发现：先写本地注册表，再迁移到 Nacos。
+- **step 17** — API 网关：先写 MVC 网关，讲清路由/鉴权/限流/错误语义。
+- **step 18** — 配置中心：先写本地 `config-service`，讲清拉/推模式与 fail-open。
+- **step 19** — 超时、熔断与降级：用 Resilience4j 讲清状态机与分级超时。
+
+**3.2 真实组件实战（26~31）**
+
+- **step 26** — 工程骨架与版本管理：BOM 链式对齐、多模块结构、网关依赖隔离、启动顺序。
+- **step 27** — OpenFeign + LoadBalancer：声明式调用、服务名寻址、`ErrorDecoder`、header 透传、降级与重试边界。
+- **step 28** — Spring Cloud Gateway：WebFlux 非阻塞、`lb://` 路由、`GlobalFilter` 鉴权、Redis 令牌桶限流、CORS、灰度权重。
+- **step 29** — Nacos 配置中心：namespace/group/dataId、`spring.config.import`、动态刷新两种姿势、故障降级、加密。
+- **step 30** — Sentinel 流量治理：流控/熔断/热点/系统规则、`blockHandler` vs `fallback`、Feign 整合、规则持久化到 Nacos。
+- **step 31** — 微服务链路追踪：Trace/Span/Propagation、采样率、日志关联、异步丢 MDC、Zipkin vs SkyWalking。
+
+**3.3 汇总**
+
+- **step 25** — 版本矩阵与一键接入清单：把 26~31 的依赖、配置、注意事项汇总成一页对照表。
+
+> 建议顺序：16 → 17 → 18 → 19（理解原理）→ 26 → 27 → 28 → 29 → 30 → 31（真机落地）→ 25（回看汇总）。
 
 ### 阶段四：可靠消息与分布式事务（step 20 + 23 + 24）
 
@@ -142,7 +160,7 @@ $base = "http://localhost:8080"
 curl.exe -s "$base/actuator/health"
 curl.exe -s -X POST "$base/api/orders" -H "Content-Type: application/json" --data-binary '{"productName":"keyboard","quantity":2,"totalAmount":199.00}'
 curl.exe -s "$base/api/orders/1"
-curl.exe -s "$base/api/orders?page=0&size=5"
+curl.exe -s "$base/api/orders?page=1&size=5"
 curl.exe -s -X PATCH "$base/api/orders/1/status" -H "Content-Type: application/json" --data-binary '{"status":"PAID","version":0}'
 ```
 
@@ -153,7 +171,7 @@ curl.exe -s -X PATCH "$base/api/orders/1/status" -H "Content-Type: application/j
 1. **版本**：旧文档写的 `Boot 4.2 / Spring 7.1`、`spring-boot-flyway`、`@MockitoBean` 等 Boot 4 专属表述已废弃，以本 README 的 Boot 3.3.x 为准（对应关系：`spring-boot-starter-web`、`flyway-core`、`@MockBean`）。
 2. **包名**：旧文档用 `com.example.orderservice` 举例，实际代码为 `top.zmplay.javalearn`。
 3. **ORM**：旧文档用原生 MyBatis XML，实际用 MyBatis-Plus（BaseMapper + 分页插件），乐观锁更新仍保留自定义 SQL 讲解。
-4. **Spring Cloud**：旧文档 step 16~19 用「本地注册表 / MVC 网关 / 本地配置中心 / Resilience4j」模拟，正式学习以 step 25 的真实 SCA 组件（Nacos / Gateway / Nacos Config / Sentinel）为准。
+4. **Spring Cloud**：旧文档 step 16~19 用「本地注册表 / MVC 网关 / 本地配置中心 / Resilience4j」模拟，只用于讲原理；真实组件形态见 step 26~31（Nacos / OpenFeign+LoadBalancer / Spring Cloud Gateway / Nacos Config / Sentinel / Micrometer Tracing），step 25 是汇总对照。
 5. **JDK**：旧文档个别写 17，实际统一 21（虚拟线程）。
 
 ---

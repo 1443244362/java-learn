@@ -1,6 +1,5 @@
 package top.zmplay.javalearn.order;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +28,7 @@ public class OrderService {
         order.setProductName(request.productName());
         order.setQuantity(request.quantity());
         order.setTotalAmount(request.totalAmount());
-        order.setStatus(OrderStatus.CREATED.name());
+        order.setStatus(OrderStatus.CREATED.name()); 
         order.setVersion(0);
         orderMapper.insert(order);
         return toResponse(orderMapper.selectById(order.getId()));
@@ -43,13 +42,8 @@ public class OrderService {
         return toResponse(order);
     }
 
-    public PageResponse<OrderResponse> findPage(OrderStatus status, int page, int size) {
-        LambdaQueryWrapper<Order> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(status != null, Order::getStatus, status == null ? null : status.name())
-                .orderByDesc(Order::getCreatedAt)
-                .orderByDesc(Order::getId);
-
-        Page<Order> result = orderMapper.selectPage(new Page<>(page + 1L, size), wrapper);
+    public PageResponse<OrderResponse> findPage(String keyword, OrderStatus status, int page, int size) {
+        Page<Order> result = orderMapper.searchPage(keyword, status, page, size);
         List<OrderResponse> items = result.getRecords().stream().map(this::toResponse).toList();
         return PageResponse.of(items, page, size, result.getTotal());
     }

@@ -1,6 +1,8 @@
-# Step 25：Spring Cloud Alibaba 真实接入（Nacos + OpenFeign + Sentinel + Gateway）
+# Step 25：Spring Cloud 全家桶汇总对照表
 
-> 目标：把 step 16~19 的「本地模拟器」替换为真实的 Spring Cloud Alibaba 组件，一次性打通注册、配置、调用、熔断、网关。
+> 目标：把 step 16~19 的「本地模拟器」和 step 26~31 的「真实组件」放在一起对照，作为一页速查表。
+>
+> **本步是汇总，不是入口。** 每个组件的深入配置、踩坑和练习在对应实战章节：工程骨架见 step 26、OpenFeign 见 step 27、Gateway 见 step 28、Nacos Config 见 step 29、Sentinel 见 step 30、链路追踪见 step 31。建议先完成 26~31，再回看本页做对照。
 
 ## 1. 版本矩阵（先选对版本）
 

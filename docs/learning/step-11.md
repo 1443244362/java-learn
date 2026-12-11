@@ -57,7 +57,7 @@ public class OpenApiConfig {
 @RequestMapping("/api/orders")
 public class OrderController {
 
-    @Operation(summary = "分页查询订单", description = "page 从 0 开始，size 最大 100；status 可选")
+    @Operation(summary = "分页查询订单", description = "page 从 1 开始，size 最大 100；status 可选")
     @GetMapping
     public ApiResponse<PageResponse<OrderResponse>> list(...) { ... }
 }

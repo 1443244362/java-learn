@@ -46,10 +46,11 @@ public class OrderController {
 
     @GetMapping
     public ApiResponse<PageResponse<OrderResponse>> list(
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "1") @Min(1) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @RequestParam(required = false) String keyword,
             @RequestParam(required = false) OrderStatus status) {
-        return ApiResponse.success(orderService.findPage(status, page, size));
+        return ApiResponse.success(orderService.findPage(keyword, status, page, size));
     }
 
     @PatchMapping("/{id}/status")
